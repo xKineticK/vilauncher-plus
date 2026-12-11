@@ -2,7 +2,7 @@
 //! and folders, so a fork only has to change this file.
 
 /// The launcher's name, in the title bar, the folders and the updater.
-pub const NAME: &str = "VILauncher";
+pub const NAME: &str = "VILauncher Plus";
 /// Who makes it.
 pub const TEAM: &str = msg_str!("VIPortLive team");
 /// The site the launcher belongs to.
@@ -12,12 +12,12 @@ pub const SITE_LABEL: &str = "viportlive.com";
 pub const SUPPORT: &str = "https://buymeacoffee.com/vie4ever203";
 pub const SUPPORT_LABEL: &str = "buymeacoffee.com";
 /// The launcher's own code and releases on GitHub (`owner/name`).
-pub const REPOSITORY: &str = "dazacode/vilauncher";
-pub const SOURCE_URL: &str = "https://github.com/dazacode/vilauncher";
+pub const REPOSITORY: &str = "xKineticK/vilauncher-plus";
+pub const SOURCE_URL: &str = "https://github.com/xKineticK/vilauncher-plus";
 /// The release download the updater looks for, for this system. The macOS
 /// bundle is a `.app.tar.gz` of a universal binary; Windows ships a portable exe.
 #[cfg(windows)]
-pub const RELEASE_ASSET: &str = "VILauncher.exe";
+pub const RELEASE_ASSET: &str = "VILauncher-Plus.exe";
 #[cfg(target_os = "macos")]
 pub const RELEASE_ASSET: &str = "VILauncher-macos.app.tar.gz";
 #[cfg(all(unix, not(target_os = "macos")))]
@@ -50,6 +50,25 @@ pub const PROJECT_SOURCES: &[(&str, &str)] = &[
     ("PortWatch", "https://portwatch-vi.xyz/data/tracker.json"),
 ];
 
+/// A pinned port: name, `owner/name` on GitHub, branch, the cards it is made for, summary.
+pub type Pinned = (
+    &'static str,
+    &'static str,
+    Option<&'static str>,
+    &'static [&'static str],
+    &'static str,
+);
+
+/// Ports this launcher always lists, after the feed's when the feed does not list them already.
+/// VILauncher Plus lists its maker's own larp-amd branch here.
+pub const PINNED_PROJECTS: &[Pinned] = &[(
+    "larp-amd (VILauncher Plus)",
+    "xKineticK/larp-amd",
+    Some("amd/fgfix-4.6.1"),
+    &["AMD", "NVIDIA"],
+    "larp-amd 4.6.1 with fixes for AMD FSR frame generation (LARP_FG_FIX) and a display size setting (LARP_DISPLAY_SIZE). VILauncher Plus's own port.",
+)];
+
 /// The Discord application whose name shows as "Playing ..." on the player's profile, when they
 /// turn on Settings > General > "Show what I'm playing on Discord" (discord.rs). Paste the
 /// application ID from discord.com/developers/applications here. While it is empty the
@@ -59,7 +78,7 @@ pub const DISCORD_APP_ID: &str = "";
 /// The folder under the system's data folder: projects, pictures and
 /// settings. Windows: `%LOCALAPPDATA%` / `%APPDATA%`. macOS: both are
 /// `~/Library/Application Support`, the app's own folder there.
-pub const FOLDER: &str = "VILauncher";
+pub const FOLDER: &str = "VILauncher Plus";
 /// The launcher's earlier names: settings are carried over from these and
 /// already installed projects are found there (see `migrate_old_folders`).
 pub const LEGACY_FOLDERS: &[&str] = &["Mandyhub", "VI Launcher"];
@@ -110,7 +129,7 @@ fn data_base() -> std::path::PathBuf {
 }
 
 /// What the launcher calls itself to web servers.
-pub const USER_AGENT: &str = concat!("VILauncher/", env!("CARGO_PKG_VERSION"));
+pub const USER_AGENT: &str = concat!("VILauncher-Plus/", env!("CARGO_PKG_VERSION"));
 
 #[cfg(test)]
 mod tests {
@@ -132,7 +151,7 @@ mod tests {
     #[test]
     fn the_release_asset_matches_the_system() {
         if cfg!(windows) {
-            assert_eq!(RELEASE_ASSET, "VILauncher.exe");
+            assert_eq!(RELEASE_ASSET, "VILauncher-Plus.exe");
         }
         if cfg!(target_os = "macos") {
             assert!(RELEASE_ASSET.ends_with(".app.tar.gz"));

@@ -418,6 +418,18 @@ impl Profile {
         self.broken_versions.contains(&version.trim())
     }
 
+    /// A folder the launcher keeps for every build of this profile, for a `beside_program`
+    /// variable whose folder a build lacks: AMD's FidelityFX files for larp's `LARP_FSR_PATH`
+    /// and NVIDIA's DLSS files (streamline.rs) for its `LARP_DLSS_PATH`, once they are fetched
+    /// and checked.
+    pub(crate) fn shared_folder(&self, var: &str) -> Option<PathBuf> {
+        match (self.id, var) {
+            ("larp", "LARP_FSR_PATH") => crate::fsr_files::ready(),
+            ("larp", "LARP_DLSS_PATH") => crate::streamline::larp_ready(),
+            _ => None,
+        }
+    }
+
     /// The compiled replacements' folder for `exe`: beside it (a package's layout), two
     /// folders up (a build's `target`), else one of `others`; the first that holds compiled
     /// shaders, else the first that exists.
@@ -487,6 +499,11 @@ impl Profile {
             let path = dir.join(folder);
             if path.is_dir() {
                 command.env(var, path);
+            } else if let Some(shared) = self.shared_folder(var) {
+                // VILauncher Plus: a build made from source has no `fsr` folder; AMD's files
+                // the launcher fetched and checked (fsr_files.rs) stand in. The player's own
+                // switch below still wins.
+                command.env(var, shared);
             }
         }
         if let (Some((var, _)), Some(found)) = (
@@ -656,7 +673,23 @@ mod tests {
         assert_eq!(env(&command, "LARP_LOG"), Some(Some("info".into())));
         assert!(env(&command, "VICTORY_X").is_none());
         assert!(env(&command, "LARP_DLSS_PATH").is_some());
-        assert!(env(&command, "LARP_FSR_PATH").is_none());
+        // No `fsr` folder beside this build: the launcher's checked copy, when it has one.
+        assert_eq!(
+            env(&command, "LARP_FSR_PATH").flatten(),
+            crate::fsr_files::ready().map(|dir| dir.to_string_lossy().into_owned())
+        );
+        // The player's own folder wins over it.
+        let mine = larp().command(
+            &exe,
+            game,
+            false,
+            None,
+            Options::default(),
+            &folders,
+            "LARP_FSR_PATH=C:\\mine",
+            &[],
+        );
+        assert_eq!(env(&mine, "LARP_FSR_PATH"), Some(Some("C:\\mine".into())));
         assert_eq!(
             env(&command, "LARP_SHADER_REPLACE"),
             Some(Some(

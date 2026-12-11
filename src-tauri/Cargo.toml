@@ -5,12 +5,12 @@ edition = "2021"
 rust-version = "1.82"
 description = "VILauncher by the VIPortLive team: a community launcher for VIctory-based projects. Pick a project from VIPortLive or a custom link, check the game files, build and play. Forked from Mandyhub."
 license = "GPL-3.0-or-later"
-repository = "https://github.com/dazacode/vilauncher"
+repository = "https://github.com/xKineticK/vilauncher-plus"
 homepage = "https://viportlive.com"
 authors = ["VIPortLive team", "Zettrox and the Mandyhub contributors"]
 
 [[bin]]
-name = "VILauncher"
+name = "VILauncher-Plus"
 path = "src/main.rs"
 
 [build-dependencies]

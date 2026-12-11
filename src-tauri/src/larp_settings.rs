@@ -475,9 +475,166 @@ pub(crate) fn write(path: &Path, text: &str) -> std::io::Result<()> {
     })
 }
 
+/// What the launcher knows of the PC for [`recommended`] (VILauncher Plus).
+pub(crate) struct Pc {
+    /// The main card's maker: `amd`, `nvidia` or `intel`.
+    pub vendor: Option<&'static str>,
+    /// The main card's name, as Windows gives it ("NVIDIA GeForce RTX 4080").
+    pub gpu_name: Option<String>,
+    pub vram_gb: Option<f64>,
+    /// The main display's size in real pixels.
+    pub screen: Option<(u32, u32)>,
+}
+
+/// The least video memory frame generation is turned on with: below it the generated
+/// pictures and their buffers crowd out the world's textures.
+const FRAME_GENERATION_GB: f64 = 12.0;
+
+/// The values a first start of a larp build begins with on this PC (VILauncher Plus): the
+/// display's own size when larp offers it, the upscaler the card makes (AMD's FSR, NVIDIA's
+/// DLSS), and frame generation at 2x on a card with room for it: FSR's on AMD, DLSS's on an
+/// NVIDIA GeForce RTX 40 or newer (older RTX cards have no DLSS frame generation). Every other
+/// option stays at larp's default.
+pub(crate) fn recommended(pc: &Pc) -> Vec<(&'static str, String)> {
+    let mut out = Vec::new();
+    if let Some((width, height)) = pc.screen {
+        let size = format!("{width}x{height}");
+        if setting("resolution").is_some_and(|s| s.choices.contains(&size.as_str())) {
+            out.push(("resolution", size));
+        }
+    }
+    match pc.vendor {
+        Some("amd") => {
+            out.push(("upscaler", "fsr".to_owned()));
+            if pc.vram_gb.is_some_and(|gb| gb >= FRAME_GENERATION_GB) {
+                out.push(("frame_generation", "2x".to_owned()));
+                out.push(("frame_generator", "fsr".to_owned()));
+            }
+        }
+        Some("nvidia") => {
+            out.push(("upscaler", "dlss".to_owned()));
+            let room = pc.vram_gb.is_some_and(|gb| gb >= FRAME_GENERATION_GB);
+            if room
+                && pc
+                    .gpu_name
+                    .as_deref()
+                    .is_some_and(has_dlss_frame_generation)
+            {
+                out.push(("frame_generation", "2x".to_owned()));
+                out.push(("frame_generator", "dlss".to_owned()));
+            }
+        }
+        _ => {}
+    }
+    out
+}
+
+/// Whether an NVIDIA card's name is a GeForce RTX 40 series or newer (`RTX 4080`, `RTX 5070 Ti`,
+/// `RTX 4090 Laptop GPU`), the cards DLSS frame generation runs on.
+fn has_dlss_frame_generation(name: &str) -> bool {
+    let upper = name.to_ascii_uppercase();
+    let Some(at) = upper.find("RTX") else {
+        return false;
+    };
+    let digits: String = upper[at + 3..]
+        .trim_start()
+        .chars()
+        .take_while(char::is_ascii_digit)
+        .collect();
+    digits.len() == 4 && digits[..2].parse::<u32>().is_ok_and(|series| series >= 40)
+}
+
+/// The file a first start begins with: [`recommended`]'s values, nothing when there are none.
+/// larp keeps the keys it is given and fills in every other one at their defaults.
+pub(crate) fn first_file(pc: &Pc) -> Option<String> {
+    let values = recommended(pc);
+    if values.is_empty() {
+        return None;
+    }
+    let mut text = String::from(
+        "; Written by VILauncher Plus with the values it recommends for this PC. Change any of them\n\
+; here or in the menu over the game (F10); the launcher never writes this file again.\n",
+    );
+    for (key, value) in values {
+        let section = setting(key).map_or(Section::Picture, |s| s.section);
+        text = set(&text, key, &value, section);
+    }
+    Some(text)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_amd_card_starts_with_fsr_and_frame_generation_when_it_has_room() {
+        let pc = Pc {
+            vendor: Some("amd"),
+            gpu_name: Some("AMD Radeon RX 7900 XTX".into()),
+            vram_gb: Some(24.0),
+            screen: Some((2560, 1440)),
+        };
+        let text = first_file(&pc).unwrap();
+        assert_eq!(current(&text, "resolution"), "2560x1440");
+        assert_eq!(current(&text, "upscaler"), "fsr");
+        assert_eq!(current(&text, "frame_generation"), "2x");
+        assert_eq!(current(&text, "frame_generator"), "fsr");
+        assert_eq!(current(&text, "reflex"), DEFAULT);
+        assert!(text.contains("[picture]\n"));
+        // Every value is one larp offers.
+        for (key, value) in recommended(&pc) {
+            assert!(
+                setting(key).unwrap().choices.contains(&value.as_str()),
+                "{key}"
+            );
+        }
+        let small = Pc {
+            vram_gb: Some(8.0),
+            ..pc
+        };
+        let text = first_file(&small).unwrap();
+        assert_eq!(current(&text, "upscaler"), "fsr");
+        assert_eq!(current(&text, "frame_generation"), DEFAULT);
+    }
+
+    #[test]
+    fn an_nvidia_card_starts_with_dlss_and_an_odd_screen_keeps_larps_size() {
+        let pc = Pc {
+            vendor: Some("nvidia"),
+            gpu_name: Some("NVIDIA GeForce RTX 3080 Ti".into()),
+            vram_gb: Some(16.0),
+            screen: Some((1366, 768)),
+        };
+        assert_eq!(recommended(&pc), [("upscaler", "dlss".to_owned())]);
+        let rtx40 = Pc {
+            gpu_name: Some("NVIDIA GeForce RTX 4080 SUPER".into()),
+            ..pc
+        };
+        assert_eq!(
+            recommended(&rtx40),
+            [
+                ("upscaler", "dlss".to_owned()),
+                ("frame_generation", "2x".to_owned()),
+                ("frame_generator", "dlss".to_owned()),
+            ]
+        );
+        let small = Pc {
+            vram_gb: Some(8.0),
+            gpu_name: Some("NVIDIA GeForce RTX 4060 Laptop GPU".into()),
+            ..rtx40
+        };
+        assert_eq!(recommended(&small).len(), 1);
+        assert!(has_dlss_frame_generation("NVIDIA GeForce RTX 5070 Ti"));
+        assert!(!has_dlss_frame_generation("NVIDIA GeForce GTX 1080"));
+        assert!(!has_dlss_frame_generation("NVIDIA GeForce RTX 2070"));
+        let nothing = Pc {
+            vendor: None,
+            gpu_name: None,
+            vram_gb: None,
+            screen: None,
+        };
+        assert!(first_file(&nothing).is_none());
+    }
 
     /// A file as larp writes it, cut short, with a player's own comments and a `[layer]`
     /// section the launcher does not show.

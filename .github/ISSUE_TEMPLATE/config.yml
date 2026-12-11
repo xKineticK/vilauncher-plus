@@ -5,5 +5,5 @@ contact_links:
     url: https://viportlive.com
     about: Report it to that project's authors. VIPortLive lists the projects.
   - name: Security vulnerability (private)
-    url: https://github.com/dazacode/vilauncher/security/advisories/new
+    url: https://github.com/xKineticK/vilauncher-plus/security/advisories/new
     about: Please report security problems privately, not as a public issue.

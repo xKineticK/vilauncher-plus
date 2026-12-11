@@ -5,7 +5,7 @@
 use serde::Serialize;
 
 /// Where VILauncher's own problems are reported.
-pub(crate) const LAUNCHER_REPO: &str = "dazacode/vilauncher";
+pub(crate) const LAUNCHER_REPO: &str = "xKineticK/vilauncher-plus";
 /// The longest issue link, encoded. Windows does not take a much longer link as
 /// a web address and opens the Documents folder instead (issue #104), so the
 /// link holds the end of the log and the full report goes on the clipboard.
@@ -667,7 +667,7 @@ mod tests {
         let report = make(&facts(&log, "owner/victory"));
         assert!(report
             .launcher_url
-            .starts_with("https://github.com/dazacode/vilauncher/issues/new?"));
+            .starts_with("https://github.com/xKineticK/vilauncher-plus/issues/new?"));
         assert!(report
             .build_url
             .as_deref()

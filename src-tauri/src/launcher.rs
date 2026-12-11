@@ -2869,6 +2869,49 @@ fn list_projects_on_other_sites_get_a_clone_link() {
     assert!(feed_repo("not a repo").is_none());
 }
 
+/// `list` with the launcher's own ports ([`brand::PINNED_PROJECTS`]) after it, each one only
+/// while the list does not have its repository.
+fn with_pinned(mut list: Vec<Project>) -> Vec<Project> {
+    for (name, repo, branch, gpu, summary) in brand::PINNED_PROJECTS {
+        if list.iter().any(|p| p.repo.eq_ignore_ascii_case(repo)) {
+            continue;
+        }
+        list.push(Project {
+            listing: Listing::default(),
+            name: (*name).to_owned(),
+            repo: (*repo).to_owned(),
+            branch: branch.map(str::to_owned),
+            gpu: gpu.iter().map(|g| (*g).to_owned()).collect(),
+            fps: None,
+            render: None,
+            verified: false,
+            summary: (*summary).to_owned(),
+            custom: false,
+            local_exe: None,
+            archive_exe: None,
+            download: None,
+            highlights: Vec::new(),
+            blockers: Vec::new(),
+        });
+    }
+    list
+}
+
+#[test]
+fn the_launchers_own_ports_are_listed_once() {
+    let list = with_pinned(Vec::new());
+    assert_eq!(list.len(), brand::PINNED_PROJECTS.len());
+    assert!(list.iter().all(|p| !p.custom && p.is_git()));
+    let again = with_pinned(list.clone());
+    assert_eq!(again.len(), list.len());
+    let feed = vec![Project {
+        repo: "XKINETICK/larp-amd".into(),
+        custom: false,
+        ..test_project()
+    }];
+    assert_eq!(with_pinned(feed).len(), 1);
+}
+
 /// The public projects, best first: actiVIty's ranked list with VIPortLive's takedowns laid
 /// over it; without actiVIty, VIPortLive's list, else PortWatch's.
 fn fetch_projects() -> Result<Vec<Project>, String> {
@@ -2897,8 +2940,11 @@ fn fetch_projects() -> Result<Vec<Project>, String> {
         (activity, overlay.ok_or(errors))
     });
     match (activity, overlay) {
-        (Some(Ok(builds)), overlay) => Ok(merge_activity(builds, overlay.unwrap_or_default())),
-        (_, Ok(list)) => Ok(list),
+        (Some(Ok(builds)), overlay) => Ok(with_pinned(merge_activity(
+            builds,
+            overlay.unwrap_or_default(),
+        ))),
+        (_, Ok(list)) => Ok(with_pinned(list)),
         (activity, Err(mut errors)) => {
             if let Some(Err(e)) = activity {
                 errors.insert(0, e);
@@ -7656,6 +7702,7 @@ fn profile_command(
     cache: &Path,
     data: &Path,
     version: Option<&str>,
+    asks_itself: bool,
 ) -> Command {
     let say = |line: String| job.lock().unwrap().log.push(line);
     // `cache` is the launcher's own cache folder for this build (`run_cache`), never a driver's.
@@ -7680,6 +7727,9 @@ fn profile_command(
     };
     let _ = std::fs::create_dir_all(cache);
     let _ = std::fs::create_dir_all(data);
+    if profile.id == "larp" && !asks_itself {
+        first_larp_settings(data, l, &say);
+    }
     say(format!(
         "Starting {} as its own launch script does (launch profile {}).",
         exe.display(),
@@ -7695,6 +7745,57 @@ fn profile_command(
         &l.extra,
         &l.args,
     )
+}
+
+/// VILauncher Plus: a larp build's first start begins with the values recommended for this PC
+/// (larp_settings.rs) instead of larp's defaults. Only when it has no settings file yet, so
+/// nothing the player chose is changed, and only for a build that does not ask the player
+/// itself at its first start (LarpCity's `recommend`).
+fn first_larp_settings(data: &Path, l: &Launch, say: &dyn Fn(String)) {
+    let path = data.join(crate::larp_settings::FILE);
+    if path.exists() {
+        return;
+    }
+    let pc = crate::larp_settings::Pc {
+        vendor: l.gpu_vendor,
+        gpu_name: l
+            .hardware
+            .gpus
+            .iter()
+            .find(|(vendor, _)| *vendor == l.gpu_vendor)
+            .map(|(_, name)| name.clone()),
+        vram_gb: l.vram_gb,
+        screen: crate::platform::primary_screen(),
+    };
+    let Some(text) = crate::larp_settings::first_file(&pc) else {
+        return;
+    };
+    let written = path
+        .parent()
+        .map_or(Ok(()), std::fs::create_dir_all)
+        .and_then(|()| crate::larp_settings::write(&path, &text));
+    match written {
+        Ok(()) => say(format!(
+            "First start: the game's settings begin with the values recommended for this PC ({}).",
+            crate::larp_settings::recommended(&pc)
+                .iter()
+                .map(|(key, value)| format!("{key} {value}"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        )),
+        Err(error) => say(format!("Could not write the recommended settings: {error}")),
+    }
+}
+
+/// Whether the build's source makes its own recommendation at the first start (LarpCity's
+/// `settings/recommend.rs`); a build without its source is taken to ask, so it is left alone.
+fn larp_asks_itself(repo: &str) -> bool {
+    let source = repo_dir(repo);
+    let source = cargo_workspace(&source).unwrap_or(source);
+    !source.is_dir()
+        || source
+            .join("crates/larp-hle/src/settings/recommend.rs")
+            .is_file()
 }
 
 /// On a PC with more than one graphics chip (a laptop's processor graphics and its card),
@@ -9320,6 +9421,20 @@ fn apply_finding(
             &workspace().join("cache").join("agility"),
             &logger,
         ),
+        diagnose::FIX_NVIDIA => diagnose::fix_logging(
+            id,
+            exe,
+            &repo_dir(&p.repo),
+            &workspace().join("cache"),
+            &logger,
+        ),
+        diagnose::FIX_FSR => diagnose::fix_logging(
+            id,
+            exe,
+            &repo_dir(&p.repo),
+            &workspace().join("cache"),
+            &logger,
+        ),
         diagnose::FIX_GAME_FILES => fix_game_files(l, &logger).inspect(|_| {
             // The window moves the game folder setting to the folder found.
             job.lock().unwrap().fixed_game_dir = Some(l.game_dir.display().to_string());
@@ -10549,6 +10664,7 @@ fn play(
             &cache,
             &data,
             version.as_deref(),
+            larp_asks_itself(&p.repo),
         )
     } else if let Some(command) = native {
         job.lock()

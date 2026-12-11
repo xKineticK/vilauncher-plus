@@ -343,7 +343,7 @@ function snapshot(): Snapshot {
     version: "0.1.0",
     locale,
     notice_accepted: state.notice,
-    brand: { name: "VILauncher", team: TEAM[locale] ?? TEAM.en, site: "https://viportlive.com", site_label: "viportlive.com", support: "https://buymeacoffee.com/vie4ever203", support_label: "buymeacoffee.com", source: "https://github.com/dazacode/vilauncher", platform, discord: params.get("discord") === "1" },
+    brand: { name: "VILauncher Plus", team: TEAM[locale] ?? TEAM.en, site: "https://viportlive.com", site_label: "viportlive.com", support: "https://buymeacoffee.com/vie4ever203", support_label: "buymeacoffee.com", source: "https://github.com/dazacode/vilauncher", platform, discord: params.get("discord") === "1" },
     list: { status: "ready", error: null, items: SAMPLE.map(project) },
     custom: [],
     selected: state.selected,
@@ -472,7 +472,7 @@ function snapshot(): Snapshot {
             ? "GitHub is limiting requests from your network right now. Try again in 37 min, or download the update from the releases page."
             : "The download did not match GitHub’s size and SHA-256 checksum.",
       restart_error: null,
-      releases: "https://github.com/dazacode/vilauncher/releases",
+      releases: "https://github.com/xKineticK/vilauncher-plus/releases",
       self_update: true,
       got: update.got,
       total: update.state === "downloading" && update.got === 0 ? 0 : update.state === "available" ? 0 : UPDATE_BYTES,
@@ -679,7 +679,7 @@ async function act(a: Action): Promise<unknown> {
       return {
         title: `${a.repo}: mock report`,
         text: "## What happened\n\n## Log (mock)\n",
-        launcher_url: "https://github.com/dazacode/vilauncher/issues/new",
+        launcher_url: "https://github.com/xKineticK/vilauncher-plus/issues/new",
         build_url: a.repo.split("/").length === 2 ? `https://github.com/${a.repo}/issues/new` : null,
       }
     case "diagnostic_summary":

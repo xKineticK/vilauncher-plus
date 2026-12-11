@@ -10,9 +10,22 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-ff4fa8"></a>
-  <a href="https://github.com/dazacode/vilauncher/actions/workflows/build.yml"><img alt="Build status" src="https://github.com/dazacode/vilauncher/actions/workflows/build.yml/badge.svg"></a>
-  <a href="https://github.com/dazacode/vilauncher/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/dazacode/vilauncher?color=ff4fa8&cacheSeconds=300"></a>
+  <a href="https://github.com/xKineticK/vilauncher-plus/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/xKineticK/vilauncher-plus?color=ff4fa8&cacheSeconds=300"></a>
 </p>
+
+## VILauncher Plus
+
+**VILauncher Plus** is a fork of [VILauncher](https://github.com/dazacode/vilauncher) by the VIPortLive team, under the same licence (GPL-3.0-or-later). It keeps everything VILauncher does and adds what larp builds need to play well on both AMD Radeon and NVIDIA GeForce cards:
+
+- **The card's upscaler without manual steps.** A larp build made from source has no `fsr` or `dlss` folder beside it, so FSR or DLSS, and their frame generation, stayed off (`FSR not there: LARP_FSR_PATH unset`, `LARP_DLSS_PATH unset`) and the world could come out black.
+  - **AMD:** VILauncher Plus downloads AMD's FidelityFX runtime (SDK v2.4.0) from [AMD's own GitHub](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK), checks each file's SHA-256, keeps AMD's licence beside it and gives larp the folder.
+  - **NVIDIA:** it fetches NVIDIA's Streamline release from [NVIDIA's own GitHub](https://github.com/NVIDIA-RTX/Streamline) (VILauncher's "Get NVIDIA's files"), keeps only the files signed by NVIDIA Corporation and gives larp the folder for DLSS and DLSS frame generation.
+  - A build's own `fsr` or `dlss` folder and the player's own `LARP_FSR_PATH` or `LARP_DLSS_PATH` still win.
+- **Settings for each PC.** A larp build's first start begins with the monitor's resolution and the card's upscaler: FSR on AMD, DLSS on NVIDIA. Frame generation starts at 2x on cards with 12 GB or more: FSR's on AMD, DLSS's on a GeForce RTX 40 or newer. Only when the game has no settings file yet, and not for builds that ask the player themselves (LarpCity). Everything can be changed afterwards (F10).
+- **Clearer problems.** The diagnosis names a start without FSR or DLSS (each with a one-click fix) and explains the first start's long shader translation, so nobody closes the game while it works.
+- **One more port.** [xKineticK/larp-amd](https://github.com/xKineticK/larp-amd) (larp-amd 4.6.1 with FSR frame generation fixes) is always in the catalog.
+
+It keeps its own folder (`VILauncher Plus`), so it does not touch an installed VILauncher, its projects or its saves. Problems with these additions go to [this fork's issues](https://github.com/xKineticK/vilauncher-plus/issues), not to VILauncher's.
 
 A launcher for community game projects, for Windows, macOS and Linux. It lists projects from [actiVIty](https://activity.wtf), downloads and builds them with Git and Cargo, and starts them with **your own copy of the game files**.
 
@@ -63,23 +76,11 @@ The full notes are in [CHANGELOG.md](CHANGELOG.md#200) and on the [release page]
 
 ## Download
 
-Get these from [Releases](https://github.com/dazacode/vilauncher/releases/latest):
+Get VILauncher Plus from [Releases](https://github.com/xKineticK/vilauncher-plus/releases/latest):
 
-- **Windows:** `VILauncher.exe` (portable) or the installer.
-- **macOS:** the `.dmg` (universal: Apple silicon and Intel). Drag VILauncher to Applications. Gatekeeper and checking the download: [docs/MACOS.md](docs/MACOS.md).
-- **Linux:** the AppImage, the `.deb` (Debian, Ubuntu, Mint) or the `.rpm` (Fedora).
+- **Windows:** `VILauncher-Plus.exe` (portable). It is not signed, so Windows SmartScreen may warn the first time: More info, Run anyway.
 
-Or install it with a package manager:
-
-| System | Command |
-| --- | --- |
-| Windows (Scoop) | `scoop bucket add vilauncher https://github.com/dazacode/vilauncher` then `scoop install vilauncher/vilauncher` |
-| macOS (Homebrew) | `brew tap dazacode/vilauncher https://github.com/dazacode/vilauncher` then `brew install --cask dazacode/vilauncher/vilauncher` |
-| Debian, Ubuntu | `sudo apt install ./VILauncher_<version>_amd64.deb` |
-| Fedora | `sudo dnf install ./VILauncher-<version>-1.x86_64.rpm` |
-| Arch Linux (AUR) | `yay -S vilauncher` (kept by Felitendo, builds from source) |
-
-How each one is kept up to date: [docs/PACKAGES.md](docs/PACKAGES.md).
+Only Windows is published for VILauncher Plus. For macOS, Linux and the package managers, use [VILauncher](https://github.com/dazacode/vilauncher/releases/latest) itself.
 
 On Windows and macOS the launcher checks for its own updates at start and replaces itself (the portable exe, or the whole app on macOS) after verifying the download's SHA-256 digest. On Linux, update from Releases or with the package manager you installed it with.
 

@@ -431,5 +431,15 @@
   "Close the game first: the build found on this PC is running, and its files cannot be replaced while it runs.": "请先关闭游戏：在此电脑上找到的版本正在运行，运行期间无法替换其文件。",
   "Updating the build found on this PC": "正在更新在此电脑上找到的版本",
   "Its latest release has no download for this PC, so the build found on this PC was not updated.": "其最新发布没有适用于此电脑的下载，因此未更新在此电脑上找到的版本。",
-  "Its latest release is not a ZIP, so it cannot be unpacked over the build found on this PC. Download it from the release page instead.": "其最新发布不是 ZIP，无法解压覆盖在此电脑上找到的版本。请改从发布页面下载。"
+  "Its latest release is not a ZIP, so it cannot be unpacked over the build found on this PC. Download it from the release page instead.": "其最新发布不是 ZIP，无法解压覆盖在此电脑上找到的版本。请改从发布页面下载。",
+  "AMD FSR files are not installed for this build.": "此构建未安装 AMD FSR 文件。",
+  "Without them FSR upscaling and FSR frame generation stay off, and the picture can come out black. Fix and verify downloads AMD's FidelityFX files from AMD's GitHub and checks every hash.": "没有这些文件，FSR 超分辨率和 FSR 帧生成会保持关闭，画面可能变黑。“修复并验证”会从 AMD 的 GitHub 下载 AMD 的 FidelityFX 文件并校验每个哈希。",
+  "The game started without AMD FSR.": "游戏在没有 AMD FSR 的情况下启动了。",
+  "Its log says FSR is not there, so FSR upscaling and FSR frame generation were off. Fix and verify downloads AMD's FidelityFX files and checks them; Play again after it passes.": "日志显示 FSR 不存在，因此 FSR 超分辨率和 FSR 帧生成处于关闭状态。“修复并验证”会下载并校验 AMD 的 FidelityFX 文件；通过后请再次开始游戏。",
+  "The first start of this version translates every shader.": "此版本首次启动会转换所有着色器。",
+  "The game prepares its shaders before it plays: 30 to 60 minutes with a still or black picture and stutters. Leave it running until it finishes; later starts take about a minute.": "游戏在开始前会准备着色器：30 到 60 分钟，画面静止或黑屏并伴有卡顿。请让它运行到完成；之后的启动大约需要一分钟。",
+  "NVIDIA DLSS files are not installed for this build.": "此构建未安装 NVIDIA DLSS 文件。",
+  "Without them DLSS upscaling and DLSS frame generation stay off. Fix and verify downloads NVIDIA's Streamline release from NVIDIA's GitHub (about 280 MB, once) and keeps only the files signed by NVIDIA Corporation.": "没有这些文件，DLSS 超分辨率和 DLSS 帧生成会保持关闭。“修复并验证”会从 NVIDIA 的 GitHub 下载 NVIDIA 的 Streamline 版本（约 280 MB，仅一次），只保留由 NVIDIA Corporation 签名的文件。",
+  "The game started without NVIDIA DLSS.": "游戏在没有 NVIDIA DLSS 的情况下启动了。",
+  "Its log says DLSS found no model folder, so DLSS upscaling and DLSS frame generation were off. Fix and verify downloads NVIDIA's files and checks their signature; Play again after it passes.": "日志显示 DLSS 没有找到模型文件夹，因此 DLSS 超分辨率和 DLSS 帧生成处于关闭状态。“修复并验证”会下载 NVIDIA 的文件并检查其签名；通过后请再次开始游戏。"
 }

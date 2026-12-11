@@ -61,7 +61,7 @@
 // - patch-apply refuses: paths outside repos\<slug>, .git paths, symlinks, submodules,
 //   binary changes, non-git diffs, and files over 2 MB. It runs git apply --check first.
 // - fix refuses while the launcher is running (it may hold the files). It runs the launcher's
-//   --fix command from src-tauri/target/release/VILauncher(.exe), or the debug build if no
+//   --fix command from src-tauri/target/release/VILauncher-Plus(.exe), or the debug build if no
 //   release build exists. The launcher's --fix refuses too unless agent access is on and no
 //   window runs.
 //
@@ -77,10 +77,10 @@ import { fileURLToPath } from "node:url";
 
 // 4: a test harness run whose verdict is fail (harness).
 const EXIT = { ok: 0, refused: 1, usage: 2, failure: 3, verdictFail: 4 };
-const FOLDER = "VILauncher";
+const FOLDER = "VILauncher Plus";
 const WINDOWS = process.platform === "win32";
 const MACOS = process.platform === "darwin";
-const EXE_NAME = WINDOWS ? "VILauncher.exe" : "VILauncher";
+const EXE_NAME = WINDOWS ? "VILauncher-Plus.exe" : "VILauncher-Plus";
 // The launcher's folders as the status line names them: never the real home-folder path.
 const DEFAULT_SETTINGS_LABEL = WINDOWS
   ? `%APPDATA%\\${FOLDER}`

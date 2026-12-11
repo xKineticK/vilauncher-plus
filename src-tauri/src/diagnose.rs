@@ -31,6 +31,10 @@ pub(crate) const FIX_DRIVER_PAGE: &str = "driver-page";
 pub(crate) const FIX_REPO_SWITCH: &str = "repo-switch";
 pub(crate) const FIX_QUARANTINE: &str = "quarantine";
 pub(crate) const FIX_EXEC_BIT: &str = "exec-bit";
+/// AMD's FidelityFX files for a larp build without its own `fsr` folder (fsr_files.rs).
+pub(crate) const FIX_FSR: &str = "fsr-files";
+/// NVIDIA's DLSS files for a larp build without its own `dlss` folder (streamline.rs).
+pub(crate) const FIX_NVIDIA: &str = "nvidia-files";
 
 /// Microsoft's D3D12 Agility SDK files and the package that holds them. Each copy is
 /// checked against a SHA-256: these when the project's own build names no version.
@@ -108,12 +112,17 @@ fn sha256_hex(path: &Path) -> Option<String> {
     Some(hex(digest(&SHA256, &bytes).as_ref()))
 }
 
+/// A file's SHA-256 in lowercase hex, `None` when it cannot be read.
+pub(crate) fn sha256_of(path: &Path) -> Option<String> {
+    sha256_hex(path)
+}
+
 fn sha256(bytes: &[u8]) -> String {
     hex(digest(&SHA256, bytes).as_ref())
 }
 
 /// Writes `bytes` to `dest` only when they are the expected file, replacing any old copy.
-fn write_verified(
+pub(crate) fn write_verified(
     dest: &Path,
     bytes: &[u8],
     sha: &str,
@@ -599,7 +608,7 @@ fn package_url(version: &str) -> String {
     format!("https://api.nuget.org/v3-flatcontainer/{PACKAGE_ID}/{version}/{PACKAGE_ID}.{version}.nupkg")
 }
 
-fn download(url: &str) -> Result<Vec<u8>, String> {
+pub(crate) fn download(url: &str) -> Result<Vec<u8>, String> {
     let agent = ureq::AgentBuilder::new()
         .timeout(std::time::Duration::from_secs(180))
         .user_agent(crate::brand::USER_AGENT)
@@ -1008,6 +1017,30 @@ fn repo_switches(repo: &Path) -> Vec<RepoSwitch> {
 }
 
 /// Problems to fix before the game starts.
+/// Whether a larp build has no FidelityFX files of its own (no `fsr` folder beside it and no
+/// `LARP_FSR_PATH` among the switches) and the launcher's shared copy is not ready.
+pub(crate) fn larp_needs_fsr(exe: &Path, switches: &str) -> bool {
+    larp_lacks(exe, switches, "fsr", "LARP_FSR_PATH") && crate::fsr_files::ready().is_none()
+}
+
+/// The same for NVIDIA's DLSS files, on a PC with an NVIDIA card.
+pub(crate) fn larp_needs_dlss(exe: &Path, switches: &str, gpu: Option<&str>) -> bool {
+    gpu == Some("nvidia")
+        && larp_lacks(exe, switches, "dlss", "LARP_DLSS_PATH")
+        && crate::streamline::larp_ready().is_none()
+}
+
+/// A larp build with no `folder` beside it and no `var` among the player's switches.
+fn larp_lacks(exe: &Path, switches: &str, folder: &str, var: &str) -> bool {
+    let larp = crate::launch_profile::for_program(exe).is_some_and(|profile| profile.id == "larp");
+    let own = exe.parent().is_some_and(|dir| dir.join(folder).is_dir())
+        || switches
+            .lines()
+            .filter_map(|line| line.split_once('='))
+            .any(|(name, _)| name.trim() == var);
+    larp && !own
+}
+
 pub(crate) fn preflight(check: &Check) -> Vec<Finding> {
     preflight_with_permissions(check, true)
 }
@@ -1031,6 +1064,28 @@ pub(crate) fn preflight_with_permissions(check: &Check, probe_permissions: bool)
             title: "The D3D12 Agility SDK files are missing or not the expected version.".to_string(),
             detail: "The game needs them in D3D12\\ next to its exe, or device creation fails with 0x887E0003. Fix and verify finds the project's version, installs it and checks every hash.".to_string(),
             fix: Some(FIX_AGILITY),
+            heavy: false,
+            data: None,
+            advice: None,
+        });
+    }
+    // larp without AMD's FidelityFX files: FSR upscaling and its frame generation stay off.
+    if check.installed && larp_needs_fsr(check.exe, check.switches) {
+        found.push(Finding {
+            title: msg_str!("AMD FSR files are not installed for this build.").to_string(),
+            detail: msg_str!("Without them FSR upscaling and FSR frame generation stay off, and the picture can come out black. Fix and verify downloads AMD's FidelityFX files from AMD's GitHub and checks every hash.").to_string(),
+            fix: Some(FIX_FSR),
+            heavy: false,
+            data: None,
+            advice: None,
+        });
+    }
+    // larp on an NVIDIA card without NVIDIA's DLSS files: DLSS and its frame generation stay off.
+    if check.installed && larp_needs_dlss(check.exe, check.switches, check.gpu) {
+        found.push(Finding {
+            title: msg_str!("NVIDIA DLSS files are not installed for this build.").to_string(),
+            detail: msg_str!("Without them DLSS upscaling and DLSS frame generation stay off. Fix and verify downloads NVIDIA's Streamline release from NVIDIA's GitHub (about 280 MB, once) and keeps only the files signed by NVIDIA Corporation.").to_string(),
+            fix: Some(FIX_NVIDIA),
             heavy: false,
             data: None,
             advice: None,
@@ -1332,6 +1387,9 @@ fn amd_compiler_frame(line: &str) -> bool {
 }
 pub(crate) const LOG_LARP_CRASH: &str = "log-larp-crash";
 pub(crate) const LOG_LARP_WATER_TARGET: &str = "log-larp-water-target";
+pub(crate) const LOG_LARP_FSR: &str = "log-larp-fsr-missing";
+pub(crate) const LOG_LARP_DLSS: &str = "log-larp-dlss-missing";
+pub(crate) const LOG_LARP_FIRST_RUN: &str = "log-larp-first-run-shaders";
 pub(crate) const LOG_NVIDIA_SHADER_HEAP: &str = "log-nvidia-shader-heap";
 
 /// Whether `line` is the game's loader refusing the program image it keeps in the cache
@@ -1731,6 +1789,41 @@ fn from_log_ids_in<S: AsRef<str>>(
             advice: None,
         }));
     }
+    // larp says so when `LARP_FSR_PATH` names no folder with AMD's loader (VILauncher Plus).
+    if has(&["FSR not there"]) {
+        found.push((LOG_LARP_FSR, Finding {
+            title: msg_str!("The game started without AMD FSR.").to_string(),
+            detail: msg_str!("Its log says FSR is not there, so FSR upscaling and FSR frame generation were off. Fix and verify downloads AMD's FidelityFX files and checks them; Play again after it passes.").to_string(),
+            fix: Some(FIX_FSR),
+            heavy: false,
+            data: None,
+            advice: None,
+        }));
+    }
+    // larp's DLSS found no model folder: NVIDIA's files were not given to it. larp says this
+    // only after NVIDIA's driver started NGX, so only on an NVIDIA card.
+    if has(&["model folder none: LARP_DLSS_PATH unset"]) {
+        found.push((LOG_LARP_DLSS, Finding {
+            title: msg_str!("The game started without NVIDIA DLSS.").to_string(),
+            detail: msg_str!("Its log says DLSS found no model folder, so DLSS upscaling and DLSS frame generation were off. Fix and verify downloads NVIDIA's files and checks their signature; Play again after it passes.").to_string(),
+            fix: Some(FIX_NVIDIA),
+            heavy: false,
+            data: None,
+            advice: None,
+        }));
+    }
+    // larp translates every shader again when its cache was made by other translator sources:
+    // the first start of a build or version, which players take for a hang.
+    if has(&["translates every shader again"]) {
+        found.push((LOG_LARP_FIRST_RUN, Finding {
+            title: msg_str!("The first start of this version translates every shader.").to_string(),
+            detail: msg_str!("The game prepares its shaders before it plays: 30 to 60 minutes with a still or black picture and stutters. Leave it running until it finishes; later starts take about a minute.").to_string(),
+            fix: None,
+            heavy: false,
+            data: None,
+            advice: None,
+        }));
+    }
     if !xmem && larp_crash.is_none() && has(UNHANDLED_EXCEPTION_TOKENS) {
         // #364, #366: the code is the one the reporter printed (0xe06d7363 there), not an
         // example of another.
@@ -1990,6 +2083,9 @@ pub(crate) fn fix_logging(
 ) -> Result<String, String> {
     match id {
         FIX_AGILITY => fix_agility(exe, repo, cache, log),
+        FIX_FSR => crate::fsr_files::ensure(log)
+            .map(|dir| format!("AMD FidelityFX files checked in {}", dir.display())),
+        FIX_NVIDIA => crate::streamline::fetch_now(log),
         _ => Err(format!("There is no file fix called {id}.")),
     }
 }
@@ -3372,6 +3468,100 @@ mod tests {
         // Without the symptom in the last output, or with the switch already set, nothing shows.
         assert!(named(&run("", &[])).is_empty());
         assert!(named(&run("VICTORY_INPLACE=0", &log)).is_empty());
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn larp_without_fsr_is_named_with_its_fix() {
+        // VILauncher Plus: larp-amd built from source, 2026-12-11 (iceboerg00_larp-amd.log).
+        let log = [
+            "dlss           FSR not there: LARP_FSR_PATH unset (the folder of amd_fidelityfx_loader_dx12.dll)",
+            "dlss           not used: neither DLSS nor FSR is there",
+        ];
+        let found = from_log_ids(&log);
+        let fsr = found
+            .iter()
+            .find(|(id, _)| *id == LOG_LARP_FSR)
+            .expect("named");
+        assert_eq!(fsr.1.fix, Some(FIX_FSR));
+        assert!(LOG_LARP_FSR.len() <= 64);
+        assert!(!from_log_ids(&["dlss           FSR 3.1 ready"])
+            .iter()
+            .any(|(id, _)| *id == LOG_LARP_FSR));
+    }
+
+    #[test]
+    fn larp_without_dlss_on_nvidia_is_named_with_its_fix() {
+        let log = ["2026-12-11T14:36:31Z  WARN larp_gpu::dlss: DLSS not used: DLSS is not available (SuperSampling.Available Some(0), FeatureInitResult Some(-1160773631); model folder none: LARP_DLSS_PATH unset)"];
+        let found = from_log_ids(&log);
+        let dlss = found
+            .iter()
+            .find(|(id, _)| *id == LOG_LARP_DLSS)
+            .expect("named");
+        assert_eq!(dlss.1.fix, Some(FIX_NVIDIA));
+        assert!(LOG_LARP_DLSS.len() <= 64);
+        // The FSR line names the variable too, but not DLSS's model folder.
+        assert!(
+            !from_log_ids(&["dlss           FSR not there: LARP_FSR_PATH unset"])
+                .iter()
+                .any(|(id, _)| *id == LOG_LARP_DLSS)
+        );
+    }
+
+    #[test]
+    fn only_an_nvidia_card_needs_nvidias_files_for_larp() {
+        let root =
+            std::env::temp_dir().join(format!("vilauncher-plus-needs-dlss-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let bin = root.join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        let larp = bin.join("larp.exe");
+        std::fs::write(&larp, b"").unwrap();
+        let shared = crate::streamline::larp_ready().is_some();
+        assert_eq!(larp_needs_dlss(&larp, "", Some("nvidia")), !shared);
+        assert!(!larp_needs_dlss(&larp, "", Some("amd")));
+        assert!(!larp_needs_dlss(
+            &larp,
+            "LARP_DLSS_PATH=C:\\dlss",
+            Some("nvidia")
+        ));
+        std::fs::create_dir_all(bin.join("dlss")).unwrap();
+        assert!(!larp_needs_dlss(&larp, "", Some("nvidia")));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn larps_first_shader_translation_is_explained() {
+        let log = ["2026-12-11T14:36:30.143346Z  INFO larp_gpu::shader_cache: shader cache: keyed by the translator's sources: a change to its code translates every shader again why=\"the manifest is for other sources\""];
+        let found = from_log_ids(&log);
+        let first = found
+            .iter()
+            .find(|(id, _)| *id == LOG_LARP_FIRST_RUN)
+            .expect("named");
+        assert_eq!(first.1.fix, None);
+        assert!(LOG_LARP_FIRST_RUN.len() <= 64);
+    }
+
+    #[test]
+    fn only_a_larp_build_without_its_own_fsr_needs_the_files() {
+        let root =
+            std::env::temp_dir().join(format!("vilauncher-plus-needs-fsr-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let bin = root.join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        let larp = bin.join("larp.exe");
+        std::fs::write(&larp, b"").unwrap();
+        let other = bin.join("victory.exe");
+        std::fs::write(&other, b"").unwrap();
+        let shared = crate::fsr_files::ready().is_some();
+        assert_eq!(larp_needs_fsr(&larp, ""), !shared);
+        assert!(!larp_needs_fsr(&larp, "LARP_FSR_PATH=C:\\fsr"));
+        assert!(!larp_needs_fsr(&other, ""));
+        std::fs::create_dir_all(bin.join("fsr")).unwrap();
+        assert!(
+            !larp_needs_fsr(&larp, ""),
+            "a package's own fsr folder is enough"
+        );
         std::fs::remove_dir_all(root).unwrap();
     }
 }

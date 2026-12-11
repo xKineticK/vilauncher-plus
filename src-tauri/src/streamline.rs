@@ -260,6 +260,20 @@ pub(crate) fn start(state: &Shared, ctx: &Ctx, dir: PathBuf) {
     });
 }
 
+/// NVIDIA's checked folder for a larp build's `LARP_DLSS_PATH` (VILauncher Plus): larp's DLSS
+/// loads `nvngx_dlss.dll`, and its frame generation `nvngx_dlssg.dll`, from it. None until
+/// "Get NVIDIA's files" (or the diagnosis' fix) has fetched and checked them.
+pub(crate) fn larp_ready() -> Option<PathBuf> {
+    let dir = default_dir();
+    (!dir.as_os_str().is_empty() && missing(&dir, &["nvngx_dlss.dll"]).is_none()).then_some(dir)
+}
+
+/// The same fetch as the button's, on this thread, for the diagnosis' fix: the closing line, or
+/// the error. Nothing is kept on an error.
+pub(crate) fn fetch_now(say: &dyn Fn(String)) -> Result<String, String> {
+    fetch_into(&default_dir(), &|_| {}, say)
+}
+
 /// The fetch itself: returns the closing status line, or the error to show. Keeps nothing on an error.
 fn fetch_into(dir: &Path, progress: &dyn Fn(u64), say: &dyn Fn(String)) -> Result<String, String> {
     if dir.as_os_str().is_empty() {

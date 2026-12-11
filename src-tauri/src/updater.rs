@@ -14,7 +14,7 @@ use std::time::Duration;
 
 use crate::brand::{RELEASE_ASSET as ASSET, REPOSITORY};
 
-pub const RELEASES: &str = "https://github.com/dazacode/vilauncher/releases";
+pub const RELEASES: &str = "https://github.com/xKineticK/vilauncher-plus/releases";
 /// The small file each release carries beside its downloads (`.github/workflows/build.yml`):
 /// its tag, and each download's name, size and SHA-256. The update check reads it from
 /// `github.com/<repo>/releases/latest/download/`, which is not GitHub's API and does not count
@@ -715,7 +715,7 @@ fn the_system_s_asset_is_picked_from_a_release() {
         tag_name: "v1.2.3".into(),
         assets: vec![
             Asset {
-                name: "VILauncher.exe".into(),
+                name: "VILauncher-Plus.exe".into(),
                 size: 1,
                 digest: None,
             },

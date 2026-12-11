@@ -335,10 +335,19 @@ pub(super) fn stop_program(pid: u32) {
     });
 }
 
-/// Whether a VILauncher other than `me` runs, from tasklist's CSV output.
+/// Whether a VILauncher other than `me` runs, from tasklist's CSV output. Only a launcher with
+/// this program's own file name counts (VILauncher Plus: `VILauncher-Plus.exe`), so VILauncher
+/// itself, which keeps its own folders, can stay open beside it.
 pub(super) fn other_launcher_running(me: u32) -> Result<bool, String> {
+    let image = std::env::current_exe()
+        .ok()
+        .and_then(|exe| {
+            exe.file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+        })
+        .unwrap_or_else(|| "VILauncher-Plus.exe".to_owned());
     let mut command = Command::new("tasklist");
-    command.args(["/FI", "IMAGENAME eq VILauncher.exe", "/FO", "CSV", "/NH"]);
+    command.args(["/FI", &format!("IMAGENAME eq {image}"), "/FO", "CSV", "/NH"]);
     hide_window(&mut command);
     let output = command.output().map_err(|_| {
         "could not check whether VILauncher is running (tasklist failed), so Fix was not started"
