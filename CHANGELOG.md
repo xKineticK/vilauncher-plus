@@ -2,6 +2,15 @@
 
 The release notes for each tag are taken from the section for that version.
 
+## 2.5.1
+
+The first release of **VILauncher Plus**, a fork of VILauncher 2.5.0 for larp builds on AMD and NVIDIA cards. It keeps its own folders, so it runs beside VILauncher.
+
+- larp builds get AMD FSR (AMD's FidelityFX runtime, fetched from AMD's GitHub and checked) and NVIDIA DLSS (NVIDIA's Streamline files, signed by NVIDIA) without manual steps.
+- A larp build's first start begins with settings for the PC: the monitor's resolution, FSR or DLSS, and frame generation at 2x on cards with 12 GB or more.
+- The diagnosis names a start without FSR or DLSS, with a one-click fix, and explains the first start's long shader translation.
+- xKineticK/larp-amd is always in the catalog.
+
 ## 2.5.0
 
 Hello, this is v2.5.0. If this is out, Rockstar has already announced the PC port at The Game Awards. Because of this, thank you for being a part of this. I am not discontinuing VILauncher: VILauncher is now entering a new era by becoming more than a launcher, and it will get full support for Rockstar's official PC port once it's released. If not, the same message applies. Thank you for the big 2026, and I can't wait for more in 2027.
