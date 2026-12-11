@@ -2923,6 +2923,17 @@ fn with_pinned(mut list: Vec<Project>) -> Vec<Project> {
 }
 
 #[test]
+fn a_launchers_window_is_not_asked_for_its_help() {
+    let dir = std::env::temp_dir().join(format!("vilauncher-plus-help-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    // A program that would answer if it were run: a launcher's name keeps it from running.
+    let launcher = dir.join("VesperLauncher.exe");
+    std::fs::write(&launcher, b"MZ").unwrap();
+    assert_eq!(victory_help_uncached(&launcher, "run"), None);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn the_launchers_own_ports_are_listed_once() {
     let list = with_pinned(Vec::new());
     assert_eq!(list.len(), brand::PINNED_PROJECTS.len());
@@ -7493,6 +7504,16 @@ fn victory_help(exe: &Path, subcommand: &str) -> Option<String> {
 }
 
 fn victory_help_uncached(exe: &Path, subcommand: &str) -> Option<String> {
+    // A launcher's window (Vesper's VesperLauncher.exe) does not answer `--help`: it opens, and
+    // this waited for the player to close it, with the window started without the launcher's
+    // switches. A launcher is not a VIctory fork, so it is not asked.
+    if exe
+        .file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(own_launcher::is_launcher_name)
+    {
+        return None;
+    }
     let mut command = Command::new(exe);
     command.args([subcommand, "--help"]);
     crate::runner::adapt(&mut command);
@@ -10506,6 +10527,9 @@ fn play(
             command.current_dir(dir);
         }
         command.args(&l.program_args);
+        give_fidelityfx(&mut command, &exe, &l.extra, &|line| {
+            job.lock().unwrap().log.push(line)
+        });
         if let Some(start_fixes::RunCli::GameDir { console, repo }) = standalone_cli {
             let root = repo_dir(&p.repo);
             let source = root

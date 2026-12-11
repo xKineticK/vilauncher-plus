@@ -2,6 +2,10 @@
 
 The release notes for each tag are taken from the section for that version.
 
+## 2.5.3
+
+- Vesper's own launcher (`VesperLauncher.exe`) is no longer opened by the launcher's check of its command line (`run --help`), which left its window without AMD's FidelityFX folder and the launcher waiting for it to close. Play opens it with the folder (`VESPER_FIDELITYFX_DIR`), so its FSR presets start.
+
 ## 2.5.2
 
 - Vesper gets AMD's FidelityFX folder (`VESPER_FIDELITYFX_DIR`, FSR 4.1.2) when it starts, fetched and checked first if it is not there yet, so its FSR presets no longer stop with "PC FidelityFX requires amd_fidelityfx_upscaler_dx12.dll".
