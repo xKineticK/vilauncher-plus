@@ -67,6 +67,28 @@ pub(crate) fn ready() -> Option<PathBuf> {
     ready_in(&dir).then_some(dir)
 }
 
+/// Ports other than larp that read AMD's FidelityFX folder from a variable of their own, by
+/// the start of their program's name: Vesper (`vesper.exe`, `VesperLauncher.exe`) reads
+/// `VESPER_FIDELITYFX_DIR` and loads `amd_fidelityfx_upscaler_dx12.dll` (FSR 4.1.2, this SDK's).
+const PORT_VARIABLES: &[(&str, &str)] = &[("vesper", "VESPER_FIDELITYFX_DIR")];
+
+/// The FidelityFX variable of the port `program` belongs to, if it has one.
+pub(crate) fn variable_for(program: &Path) -> Option<&'static str> {
+    let stem = program.file_stem()?.to_str()?.to_ascii_lowercase();
+    PORT_VARIABLES
+        .iter()
+        .find(|(name, _)| stem.starts_with(name))
+        .map(|(_, var)| *var)
+}
+
+/// Whether the player's switches (`NAME=value` lines) set `var` themselves.
+pub(crate) fn set_by_player(switches: &str, var: &str) -> bool {
+    switches
+        .lines()
+        .filter_map(|line| line.split_once('='))
+        .any(|(name, _)| name.trim() == var)
+}
+
 /// Fetches whatever is missing or wrong into the shared folder, checks every file, and
 /// returns the folder. Nothing that fails its check is kept.
 pub(crate) fn ensure(log: &dyn Fn(String)) -> Result<PathBuf, String> {
@@ -173,6 +195,24 @@ mod tests {
         assert!(ready_in(&got));
         assert!(got.join(LICENCE).is_file());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn vespers_programs_get_its_variable() {
+        assert_eq!(
+            variable_for(Path::new("C:/x/vesper/vesper.exe")),
+            Some("VESPER_FIDELITYFX_DIR")
+        );
+        assert_eq!(
+            variable_for(Path::new("C:/x/VesperLauncher.exe")),
+            Some("VESPER_FIDELITYFX_DIR")
+        );
+        assert_eq!(variable_for(Path::new("C:/x/larp.exe")), None);
+        assert!(set_by_player(
+            "A=1\nVESPER_FIDELITYFX_DIR = D:\\ffx",
+            "VESPER_FIDELITYFX_DIR"
+        ));
+        assert!(!set_by_player("A=1", "VESPER_FIDELITYFX_DIR"));
     }
 
     #[test]

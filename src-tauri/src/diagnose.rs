@@ -1790,7 +1790,11 @@ fn from_log_ids_in<S: AsRef<str>>(
         }));
     }
     // larp says so when `LARP_FSR_PATH` names no folder with AMD's loader (VILauncher Plus).
-    if has(&["FSR not there"]) {
+    // Vesper says the same in its own words when no FidelityFX folder was given to it.
+    if has(&[
+        "FSR not there",
+        "PC FidelityFX requires amd_fidelityfx_upscaler_dx12.dll",
+    ]) {
         found.push((LOG_LARP_FSR, Finding {
             title: msg_str!("The game started without AMD FSR.").to_string(),
             detail: msg_str!("Its log says FSR is not there, so FSR upscaling and FSR frame generation were off. Fix and verify downloads AMD's FidelityFX files and checks them; Play again after it passes.").to_string(),
@@ -3485,6 +3489,10 @@ mod tests {
             .expect("named");
         assert_eq!(fsr.1.fix, Some(FIX_FSR));
         assert!(LOG_LARP_FSR.len() <= 64);
+        let vesper = ["Error: PC FidelityFX requires amd_fidelityfx_upscaler_dx12.dll. Set VESPER_FIDELITYFX_DIR or [paths].fidelityfx_dir to its folder."];
+        assert!(from_log_ids(&vesper)
+            .iter()
+            .any(|(id, _)| *id == LOG_LARP_FSR));
         assert!(!from_log_ids(&["dlss           FSR 3.1 ready"])
             .iter()
             .any(|(id, _)| *id == LOG_LARP_FSR));

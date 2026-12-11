@@ -1895,6 +1895,7 @@ fn open_own_launcher(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project) -> Result<()
     stage(job, ctx, msg_str!("Opening the project's own launcher"));
     let (exe, dir) = crate::platform::program_for(&program);
     let mut command = Command::new(&exe);
+    give_fidelityfx(&mut command, &program, "", &say);
     command.current_dir(dir.unwrap_or_else(|| {
         program
             .parent()
@@ -1914,6 +1915,30 @@ fn open_own_launcher(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project) -> Result<()
             start_elevated_detached(command, launcher_name(&program.to_string_lossy()))
         }
         Err(error) => Err(format!("Could not open {}: {error}", program.display())),
+    }
+}
+
+/// VILauncher Plus: a port that reads AMD's FidelityFX folder from a variable of its own
+/// (fsr_files.rs, Vesper's `VESPER_FIDELITYFX_DIR`) is given the launcher's checked folder,
+/// fetched first when it is not there yet, unless the player's switches name their own.
+fn give_fidelityfx(command: &mut Command, program: &Path, switches: &str, say: &dyn Fn(String)) {
+    let Some(var) = crate::fsr_files::variable_for(program) else {
+        return;
+    };
+    if crate::fsr_files::set_by_player(switches, var) {
+        return;
+    }
+    match crate::fsr_files::ready().map_or_else(|| crate::fsr_files::ensure(say), Ok) {
+        Ok(dir) => {
+            say(format!(
+                "{var}: AMD's FidelityFX files in {}.",
+                dir.display()
+            ));
+            command.env(var, dir);
+        }
+        Err(error) => say(format!(
+            "AMD's FidelityFX files could not be fetched, so FSR stays off: {error}"
+        )),
     }
 }
 
@@ -10701,6 +10726,9 @@ fn play(
     if data != project_data && profile.is_none() {
         c.env("VICTORY_DATA_DIR", &data);
     }
+    give_fidelityfx(&mut c, &exe, &l.extra, &|line| {
+        job.lock().unwrap().log.push(line)
+    });
     prepare_linux_runner(job, p, l, &exe, &root, &mut c)?;
     let fullscreen = l.fullscreen;
     let game_dir = l.game_dir.clone();

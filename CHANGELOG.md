@@ -2,6 +2,10 @@
 
 The release notes for each tag are taken from the section for that version.
 
+## 2.5.2
+
+- Vesper gets AMD's FidelityFX folder (`VESPER_FIDELITYFX_DIR`, FSR 4.1.2) when it starts, fetched and checked first if it is not there yet, so its FSR presets no longer stop with "PC FidelityFX requires amd_fidelityfx_upscaler_dx12.dll".
+
 ## 2.5.1
 
 The first release of **VILauncher Plus**, a fork of VILauncher 2.5.0 for larp builds on AMD and NVIDIA cards. It keeps its own folders, so it runs beside VILauncher.
